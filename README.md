@@ -25,7 +25,7 @@ Scrcpy Studio is a single portable `.exe` that turns the scrcpy command line int
 
 Each phone session is a first-class object with its own mode, arguments, log, uptime and exit reason. Start a mirror on one phone, a virtual display on another and a recording on a third — all in parallel, all from one window.
 
-> Screenshots in this README are captured by the app itself (`--demo` simulated phones), not by an OS screen recorder. No real device data is shown.
+> UI screenshots are captured by the app itself; feature pages use `--demo` simulated phones, while the live-session section shows a real Android emulator. No personal device data is shown.
 
 ## Screenshots
 
@@ -44,6 +44,22 @@ Each phone session is a first-class object with its own mode, arguments, log, up
   <img src="docs/screenshots/editor.png" alt="New instance" width="920" />
 </p>
 <p align="center"><sub><b>New instance</b> — mode cards, device picker and options generated from the active scrcpy core</sub></p>
+
+### Verified with a live Android session
+
+<table>
+  <tr>
+    <td width="55%"><img src="docs/screenshots/instances_live.png" alt="Running session" /></td>
+    <td width="45%"><img src="docs/screenshots/live_mirror.png" alt="scrcpy mirror window" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Release v1.0.1 running a session against an Android 7.1.1 emulator (scrcpy 5.1)</sub></td>
+    <td align="center"><sub>The mirrored device opened by the app — no mock-up</sub></td>
+  </tr>
+</table>
+
+The right-hand window is the actual scrcpy session launched by Scrcpy Studio. The log panel for that
+instance reported `ADB device found`, `Video decoding: d3d11va` and `Texture (D3D11VA): 1088x1920`.
 
 ## Features
 
@@ -80,6 +96,17 @@ Each phone session is a first-class object with its own mode, arguments, log, up
 4. Plug in the phone, accept the USB-debugging prompt, then open **Devices → Mirror**.
 
 > The executable is unsigned, so Windows SmartScreen may ask for confirmation on first launch.
+
+### Portability
+
+| Check | Result |
+|---|---|
+| PE imports | Windows system DLLs only (`KERNEL32`, `USER32`, `GDI32`, `OPENGL32`, `dwmapi`, UCRT `api-ms-win-crt-*`); no MSYS2/MinGW runtime DLLs |
+| Copied to another folder, `PATH` reduced to Windows directories | starts, API and UI work |
+| Fresh `%APPDATA%` / `%LOCALAPPDATA%` (no state, no core) | starts with the first-run core screen |
+| Real device | Release v1.0.1 mirrored an Android 7.1.1 x86_64 emulator with official scrcpy 5.1 |
+
+Windows 10 or newer is required because the build uses the Universal C Runtime (`ucrtbase.dll`).
 
 ### Try the UI without a phone
 

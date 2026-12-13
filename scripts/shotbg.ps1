@@ -1,9 +1,11 @@
 param(
   [string]$ProcessName = "ScrcpyStudio",
+  [string]$Title = "Scrcpy Studio",
   [string]$Out = (Join-Path $env:TEMP "scrcpy-studio-shot.png"),
   [int]$WaitMs = 2500
 )
 # Capture a window with PrintWindow only: no activation, no topmost juggling, no simulated input.
+# Set -Title "" to pick the largest visible window of the process (e.g. a scrcpy session).
 Add-Type -AssemblyName System.Drawing
 Add-Type @"
 using System;using System.Text;using System.Runtime.InteropServices;
@@ -19,7 +21,7 @@ public class BgShot { public delegate bool Proc(IntPtr h, IntPtr l);
 }
 "@
 try { [BgShot]::SetProcessDpiAwarenessContext([IntPtr](-4)) | Out-Null } catch {}
-function Get-AppWindow([string]$name) {
+function Get-AppWindow([string]$name, [string]$title) {
   $procs = Get-Process -Name $name -ErrorAction SilentlyContinue
   if (-not $procs) { return $null }
   $ids = @($procs | ForEach-Object { $_.Id })
@@ -31,7 +33,8 @@ function Get-AppWindow([string]$name) {
     if ($ids -contains $owner) {
       $sb = New-Object System.Text.StringBuilder 300
       [BgShot]::GetWindowText($h,$sb,300) | Out-Null
-      if ($sb.ToString() -eq 'Scrcpy Studio' -and [BgShot]::IsWindowVisible($h)) {
+      $titleOk = ($title -eq "" -or $sb.ToString() -eq $title)
+      if ($titleOk -and [BgShot]::IsWindowVisible($h)) {
         $r = New-Object BgShot+RECT
         [BgShot]::GetWindowRect($h,[ref]$r) | Out-Null
         $area = ($r.R-$r.L) * ($r.B-$r.T)
@@ -44,7 +47,7 @@ function Get-AppWindow([string]$name) {
   return $script:best
 }
 Start-Sleep -Milliseconds $WaitMs
-$h = Get-AppWindow $ProcessName
+$h = Get-AppWindow $ProcessName $Title
 if (-not $h) { Write-Output "NO_WINDOW"; exit 1 }
 $r = New-Object BgShot+RECT
 [BgShot]::GetWindowRect($h, [ref]$r) | Out-Null
@@ -58,4 +61,3 @@ $g.ReleaseHdc($dc)
 $bmp.Save($Out, [System.Drawing.Imaging.ImageFormat]::Png)
 $g.Dispose(); $bmp.Dispose()
 Write-Output "$Out $w x $hgt printwindow=$ok"
-
