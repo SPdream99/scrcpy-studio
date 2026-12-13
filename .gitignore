@@ -1,0 +1,7 @@
+target/
+artifacts/
+*.pdb
+__pycache__/
+*.pyc
+.venv/
+*.log

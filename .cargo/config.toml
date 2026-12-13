@@ -1,0 +1,8 @@
+[build]
+target = "x86_64-pc-windows-gnu"
+
+# MSYS2 UCRT64 provides gcc/ar. `build.ps1` prepends it to PATH before calling cargo,
+# so the plain tool names are enough and the repo stays portable.
+[target.x86_64-pc-windows-gnu]
+linker = "gcc"
+ar = "ar"
