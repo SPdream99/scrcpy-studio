@@ -123,15 +123,25 @@ pub fn show(ui: &mut egui::Ui, st: &mut AppState, ctx: &egui::Context) {
     }
 
     let left_w = 340.0_f32.min((ui.available_width() - 260.0).max(220.0));
+    let body_h = ui.available_height();
     ui.horizontal(|ui| {
-        ui.allocate_ui_with_layout(vec2(left_w, ui.available_height()), Layout::top_down(Align::Min), |ui| {
+        ui.allocate_ui_with_layout(vec2(left_w, body_h), Layout::top_down(Align::Min), |ui| {
             device_list(ui, st, &p, lang);
         });
         ui.add_space(16.0);
         ui.allocate_ui_with_layout(
-            vec2(ui.available_width(), ui.available_height()),
+            vec2(ui.available_width(), body_h),
             Layout::top_down(Align::Min),
-            |ui| detail(ui, st, ctx, &p, lang),
+            |ui| {
+                let mut sa = egui::ScrollArea::vertical()
+                    .id_salt("devices_detail")
+                    .auto_shrink([false, false]);
+                if let Some(off) = st.debug_scroll("devices_detail") {
+                    sa = sa.vertical_scroll_offset(off);
+                }
+                sa.show(ui, |ui| detail(ui, st, ctx, &p, lang));
+                st.clear_debug_scroll("devices_detail");
+            },
         );
     });
 }

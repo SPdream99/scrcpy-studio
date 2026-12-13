@@ -16,15 +16,24 @@ mod ui_kit;
 mod util;
 
 fn main() -> eframe::Result<()> {
+    std::panic::set_hook(Box::new(|info| {
+        let dir = model::data_dir();
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = std::fs::write(dir.join("panic.log"), format!("{info:?}\n"));
+    }));
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut launch: Option<String> = None;
     let mut show_only = true;
     let mut initial_tab: Option<String> = None;
     let mut open_editor: Option<String> = None;
     let mut background = false;
+    let mut demo = false;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
+            "--demo" => {
+                demo = true;
+            }
             "--background" | "--bg" => {
                 background = true;
                 show_only = false;
@@ -109,6 +118,7 @@ fn main() -> eframe::Result<()> {
                 tab_clone.clone(),
                 editor_clone.clone(),
                 background,
+                demo,
             )))
         }),
     )

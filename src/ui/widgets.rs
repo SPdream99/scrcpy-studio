@@ -274,38 +274,16 @@ pub fn advanced_section(ui: &mut egui::Ui, cfg: &mut InstanceCfg, spec: &HelpSpe
 }
 
 pub fn mode_picker(ui: &mut egui::Ui, cfg: &mut InstanceCfg, lang: Lang) -> bool {
-    use egui::{Align, CornerRadius, Layout, Rect, Sense, Stroke, UiBuilder};
     let mut changed = false;
     let p = ui_kit::palette(ui_kit::theme_of(ui));
-    let tile_w = ((ui.available_width() - 22.0) / 3.0).clamp(150.0, 260.0);
-    for chunk in Mode::ALL.chunks(3) {
-        ui.horizontal(|ui| {
-            for m in chunk {
-                let selected = cfg.mode == *m;
-                let (rect, resp) = ui.allocate_exact_size(egui::vec2(tile_w, 68.0), Sense::click());
-                let bg = if selected { p.accent_soft } else { p.surface };
-                let stroke = if selected { Stroke::new(1.4, p.accent) } else { Stroke::new(1.0, p.border) };
-                ui.painter().rect_filled(rect, CornerRadius::same(10), bg);
-                ui.painter().rect_stroke(rect, CornerRadius::same(10), stroke, egui::StrokeKind::Inside);
-                let inner = Rect::from_min_size(rect.left_top() + egui::vec2(10.0, 10.0), rect.size() - egui::vec2(20.0, 20.0));
-                ui.scope_builder(
-                    UiBuilder::new().max_rect(inner).layout(Layout::left_to_right(Align::Center)),
-                    |ui| {
-                        ui_kit::icon_tile(ui, ui_kit::mode_icon(*m), 30.0, p.accent);
-                        ui.add_space(7.0);
-                        ui.vertical(|ui| {
-                            ui.spacing_mut().item_spacing.y = 1.0;
-                            ui.label(RichText::new(m.label(lang)).size(13.0).strong());
-                            ui.add(
-                                egui::Label::new(RichText::new(m.short_hint(lang)).size(10.5).color(p.muted))
-                                    .truncate()
-                                    .selectable(false),
-                            );
-                        });
-                    },
-                );
-                let resp = resp.on_hover_text(m.hint(lang));
-                if resp.clicked() {
+    let gap = 9.0;
+    let avail = (ui.available_width() - 4.0).max(220.0);
+    let cols = (((avail + gap) / 158.0).floor() as usize).clamp(1, 3);
+    for chunk in Mode::ALL.chunks(cols) {
+        ui.columns(cols, |columns| {
+            for (i, m) in chunk.iter().enumerate() {
+                let Some(ui) = columns.get_mut(i) else { break };
+                if draw_mode_tile(ui, *m, cfg.mode == *m, lang, &p) {
                     cfg.mode = *m;
                     switch_mode(cfg, *m);
                     changed = true;
@@ -316,6 +294,34 @@ pub fn mode_picker(ui: &mut egui::Ui, cfg: &mut InstanceCfg, lang: Lang) -> bool
     }
     ui.add_space(2.0);
     changed
+}
+
+fn draw_mode_tile(ui: &mut egui::Ui, m: Mode, selected: bool, lang: Lang, p: &ui_kit::Palette) -> bool {
+    use egui::{Align, CornerRadius, Layout, Rect, Sense, Stroke, UiBuilder};
+    let w = ui.available_width();
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, 68.0), Sense::click());
+    let bg = if selected { p.accent_soft } else { p.surface };
+    let stroke = if selected { Stroke::new(1.4, p.accent) } else { Stroke::new(1.0, p.border) };
+    ui.painter().rect_filled(rect, CornerRadius::same(10), bg);
+    ui.painter().rect_stroke(rect, CornerRadius::same(10), stroke, egui::StrokeKind::Inside);
+    let inner = Rect::from_min_size(rect.left_top() + egui::vec2(10.0, 10.0), rect.size() - egui::vec2(20.0, 20.0));
+    ui.scope_builder(
+        UiBuilder::new().max_rect(inner).layout(Layout::left_to_right(Align::Center)),
+        |ui| {
+            ui_kit::icon_tile(ui, ui_kit::mode_icon(m), 30.0, p.accent);
+            ui.add_space(7.0);
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 1.0;
+                ui.label(RichText::new(m.label(lang)).size(13.0).strong());
+                ui.add(
+                    egui::Label::new(RichText::new(m.short_hint(lang)).size(10.5).color(p.muted))
+                        .truncate()
+                        .selectable(false),
+                );
+            });
+        },
+    );
+    resp.on_hover_text(m.hint(lang)).clicked()
 }
 
 pub fn switch_mode(cfg: &mut InstanceCfg, mode: Mode) {

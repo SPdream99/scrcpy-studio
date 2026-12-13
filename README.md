@@ -1,14 +1,16 @@
 <p align="center">
-  <img src="assets/icon_256.png" width="88" alt="Scrcpy Studio icon" />
+  <img src="assets/icon_256.png" width="96" alt="Scrcpy Studio icon" />
 </p>
 
 <h1 align="center">Scrcpy Studio</h1>
 
 <p align="center">
-  <em>A native Windows GUI for <a href="https://github.com/Genymobile/scrcpy">scrcpy</a> — many phones, many sessions, virtual displays, app launching, desktop shortcuts, and an MCP server for agents.</em>
+  <em>A native Windows GUI for <a href="https://github.com/Genymobile/scrcpy">scrcpy</a> — many phones, many sessions, virtual displays, app launching, desktop shortcuts, and a built-in MCP server.</em>
 </p>
 
 <p align="center">
+  <a href="../../releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/SPdream99/scrcpy-studio?display_name=release&sort=semver" /></a>
+  <img alt="Downloads" src="https://img.shields.io/github/downloads/SPdream99/scrcpy-studio/total" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6?logo=windows" />
   <img alt="Rust" src="https://img.shields.io/badge/Rust-native-000?logo=rust" />
   <img alt="MCP" src="https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP-6E56CF" />
@@ -16,73 +18,76 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/instances.png" alt="Scrcpy Studio — instances" width="900" />
+  <img src="docs/screenshots/instances.png" alt="Scrcpy Studio instances" width="920" />
 </p>
 
-Scrcpy Studio is a single portable `.exe` that turns the scrcpy CLI into a manageable desktop app. It does **not** bundle scrcpy: the app downloads the official core (plus adb and the required DLLs) from GitHub on demand, then discovers **every option of that exact core** from `scrcpy --help`, so it keeps working across scrcpy versions and future flags.
+Scrcpy Studio is a single portable `.exe` that turns the scrcpy command line into a manageable desktop app. It does **not** bundle scrcpy: the app downloads the official core (with adb and the required DLLs) from GitHub on demand, then reads **every option of that exact core** from `scrcpy --help`. The result keeps working across scrcpy releases and exposes new flags automatically.
 
----
+Each phone session is a first-class object with its own mode, arguments, log, uptime and exit reason. Start a mirror on one phone, a virtual display on another and a recording on a third — all in parallel, all from one window.
 
-## Why
-
-scrcpy is excellent, but its CLI becomes hard to juggle once you have two phones, three windows, a virtual display and a recording running at once. Scrcpy Studio keeps every session as a first-class object:
-
-- one row per **instance** — mode, device, command line, log, uptime, exit code;
-- start/stop/restart/duplicate without remembering flags;
-- discover the app list on the phone and launch straight into a session;
-- create a desktop shortcut that reproduces one instance with one double-click.
-
-## Features
-
-| Area | What you get |
-|---|---|
-| **Devices** | USB and Wi‑Fi (`adb devices -l`), device info, wireless pairing (Android 11+), enable TCP/IP, mirror-all |
-| **Instances** | Any number of parallel scrcpy processes, start/stop/restart/duplicate/delete, per-instance logs, exit reasons |
-| **Modes** | Mirror, **virtual display** (`--new-display=WxH/dpi`), Camera, Start app, Record only, OTG |
-| **Virtual displays** | Independent extra screens with custom resolution/DPI, optional flex-display, per-display IME policy |
-| **Apps** | Read launchable apps from the phone (`--list-apps`), search, launch inside a normal session or a new virtual display |
-| **Recording** | Per-instance file, format (mp4/mkv/opus…), time limit, auto path under `Videos\Scrcpy Studio` |
-| **Core manager** | Detect installed cores (PATH/winget), download the latest official win64 build, SHA-256 check, switch cores |
-| **Options** | Curated basic options per mode **plus** the full option set parsed from the active core, with typed widgets |
-| **Shortcuts** | Desktop / Start menu `.lnk` that starts one specific instance (`--instance <id>`) |
-| **Multi-monitor workflow** | Windows are independent scrcpy windows; keep several phones and virtual displays open at once |
-| **MCP / HTTP API** | Local authenticated endpoint to list/create/start/stop instances, read logs, take screenshots, drive the UI |
-| **Self-screenshot** | The app captures its own framebuffer to PNG — no OS screen capture, no focus stealing |
-| **Bilingual UI** | Vietnamese and English, switchable in Settings |
+> Screenshots in this README are captured by the app itself (`--demo` simulated phones), not by an OS screen recorder. No real device data is shown.
 
 ## Screenshots
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/editor.png" alt="New instance wizard" /></td>
-    <td width="50%"><img src="docs/screenshots/devices.png" alt="Devices empty state" /></td>
+    <td width="50%"><img src="docs/screenshots/devices.png" alt="Devices" /></td>
+    <td width="50%"><img src="docs/screenshots/apps.png" alt="Apps" /></td>
   </tr>
   <tr>
-    <td align="center"><sub>Mode tiles, device picker and core-driven options</sub></td>
-    <td align="center"><sub>Devices page with a drawn empty state</sub></td>
+    <td align="center"><sub><b>Devices</b> — USB/Wi-Fi, device info, mirror / virtual display / camera / record / apps actions</sub></td>
+    <td align="center"><sub><b>Apps</b> — launchable apps read from the phone, with search and recent apps</sub></td>
   </tr>
 </table>
 
-Screenshots are produced by the app's own screenshot API (see [Debug API](#debug-api--background-control)).
+<p align="center">
+  <img src="docs/screenshots/editor.png" alt="New instance" width="920" />
+</p>
+<p align="center"><sub><b>New instance</b> — mode cards, device picker and options generated from the active scrcpy core</sub></p>
+
+## Features
+
+| Area | What you get |
+|---|---|
+| **Devices** | USB and Wi‑Fi (`adb devices -l`), model/Android/resolution/battery, wireless pairing (Android 11+), enable TCP/IP, mirror all |
+| **Instances** | Any number of parallel scrcpy processes; start / stop / restart / duplicate / delete; live logs and exit reasons |
+| **Modes** | Mirror, **virtual display** (`--new-display=WxH/dpi`), Camera, Start app, Record only, OTG |
+| **Virtual displays** | Independent extra screens with resolution/DPI presets, flex display, IME policy — several at once |
+| **Apps** | Read launchable apps (`--list-apps`), search, open in a normal session or a new virtual display |
+| **Recording** | Per-instance file, format (mp4/mkv/opus…), time limit, automatic path under `Videos\Scrcpy Studio` |
+| **Core manager** | Detect installed cores (PATH/winget), download the latest official win64 build, SHA-256 check, switch cores |
+| **Options** | Curated main options per mode **plus** every advanced option parsed from the active core, with typed widgets |
+| **Shortcuts** | Desktop / Start menu `.lnk` that starts one specific instance |
+| **MCP / HTTP API** | Local authenticated endpoint: instances, devices, apps, logs, shortcuts, core, screenshots, background UI control |
+| **Self-screenshot** | The app captures its own framebuffer to PNG — no OS screen capture, no focus stealing |
+| **UI** | Dark native interface, Vietnamese and English, single portable executable |
 
 ## Requirements
 
 - Windows 10/11 **x64**.
 - A phone with **USB debugging** enabled (or wireless debugging on Android 11+).
 - Internet access the first time you download the scrcpy core.
-- Optional: **Node.js 14+** only if you want the MCP stdio bridge.
+- Optional: **Node.js 14+** only for the MCP stdio bridge.
 
 ## Install
 
-### Portable build (recommended)
+### Portable build
 
 1. Download `ScrcpyStudio_vX.Y.Z_Win64.zip` from [Releases](../../releases/latest).
-2. Extract anywhere and run `ScrcpyStudio.exe` (no installer, no runtime).
-3. Open **scrcpy core → Download latest**. The app unpacks the official release under
-   `%LOCALAPPDATA%\ScrcpyStudio\core\` and uses the adb that ships with it.
+2. Extract anywhere and run `ScrcpyStudio.exe` — no installer, no runtime, no WebView.
+3. Open **scrcpy core → Download latest**. The official release is unpacked to
+   `%LOCALAPPDATA%\ScrcpyStudio\core\` and the bundled adb is used automatically.
 4. Plug in the phone, accept the USB-debugging prompt, then open **Devices → Mirror**.
 
 > The executable is unsigned, so Windows SmartScreen may ask for confirmation on first launch.
+
+### Try the UI without a phone
+
+```powershell
+ScrcpyStudio.exe --demo
+```
+
+Demo mode fills the UI with simulated phones, apps and sessions. Nothing is written to `state.json`.
 
 ### Build from source
 
@@ -99,28 +104,35 @@ cd scrcpy-studio
 # → target\x86_64-pc-windows-gnu\release\ScrcpyStudio.exe
 ```
 
-`build.ps1` puts `%MSYS2_ROOT%\ucrt64\bin` on `PATH` (default `C:\msys64`). The app icon, DPI-aware manifest and VERSIONINFO are compiled from `res\` by `build.rs`.
+`build.ps1` adds `%MSYS2_ROOT%\ucrt64\bin` to `PATH` (default `C:\msys64`). The icon, DPI-aware manifest and VERSIONINFO are compiled from `res\` by `build.rs`.
 
-Tests (argument builder, `scrcpy --help` parser against a real 5.x help fixture, adb parsers):
+Tests (option parser against a real scrcpy 5.x help fixture, argv builder, adb parsers):
 
 ```powershell
 .\build.ps1 test --lib
 ```
+
+## Quick start
+
+1. **Core** — download the latest scrcpy build once.
+2. **Devices** — pick a phone, then choose an action: *Mirror*, *Virtual display*, *Camera*, *Record* or *Apps*.
+3. **Instances** — every action creates an instance; edit it to change options, watch its log, duplicate it or create a shortcut.
+4. **MCP** *(optional)* — connect an agent through the stdio bridge or HTTP API.
 
 ## Modes
 
 | Mode | What it runs | Notes |
 |---|---|---|
 | Mirror | `scrcpy` | Normal phone screen in a window |
-| Virtual display | `scrcpy --new-display=1600x900/240 …` | Extra display; main phone screen stays untouched |
+| Virtual display | `scrcpy --new-display=1600x900/240 …` | Extra display; the main phone screen stays untouched |
 | Camera | `scrcpy --video-source=camera …` | Android 12+; camera id/facing/size/fps/torch/zoom |
-| Start app | `scrcpy --start-app=<package>` | Optional new virtual display and force-stop (`+package`) |
+| Start app | `scrcpy --start-app=<package>` | Optional force-stop (`+package`) and new virtual display |
 | Record only | `scrcpy --no-playback --record=…` | No PC window; file recording |
 | OTG | `scrcpy --otg` | Keyboard/mouse over the cable without adb mirroring |
 
-Every instance can additionally set audio, video codec/bitrate/FPS, keyboard/mouse/gamepad mode, window geometry, screen-off/stay-awake, tunnel host/port, recording, and any advanced flag.
+Every instance can also set audio, codec/bitrate/FPS, keyboard/mouse/gamepad mode, window geometry, screen-off/stay-awake, tunnel host/port, recording and any advanced flag.
 
-### Full option coverage
+### How full option coverage works
 
 At startup the app runs the active core's `scrcpy --help` and parses it. The editor renders:
 
@@ -129,25 +141,25 @@ At startup the app runs the active core's `scrcpy --help` and parses it. The edi
 
 Options unknown to an older core are skipped with a warning instead of being passed blindly. New flags added by a future scrcpy appear automatically in Advanced.
 
-## Multiple devices, multiple instances
+## Multiple devices and sessions
 
-Each instance is an independent `scrcpy.exe` process with its own arguments, log file and lifecycle. There is no shared pool and no hidden limit: open a mirror for one phone, a virtual display for another, and a recording session on a third.
+Each instance is an independent `scrcpy.exe` process with its own arguments, log file and lifecycle. There is no shared pool and no hidden limit.
 
-- **Start all / Stop all** in the Instances header.
-- **Duplicate** copies an instance configuration (useful for a second phone or a second display).
-- Logs stream live (stdout/stderr) and are also written to `%APPDATA%\ScrcpyStudio\logs\`.
-- A shortcut created for an instance launches the app with `--instance <id>`; if the app is already running, the command is forwarded to that window (single instance).
+- **Start all / Stop all** from the Instances header.
+- **Duplicate** copies an instance configuration (second phone, second display, second recording).
+- Logs stream live and are written to `%APPDATA%\ScrcpyStudio\logs\`.
+- A shortcut launches the app with `--instance <id>`; if the app is already running, the command is forwarded to that window (single instance).
 
-## MCP server & HTTP API
+## MCP server and HTTP API
 
 The app exposes an authenticated JSON-RPC endpoint on loopback only:
 
 - `POST http://127.0.0.1:<port>/mcp` — MCP (`initialize`, `tools/list`, `tools/call`)
 - `GET  http://127.0.0.1:<port>/api/status` — plain REST (instances, devices, cores, apps, logs)
-- Token: `%APPDATA%\ScrcpyStudio\api.json`, rotated on every launch; the Settings page can copy it.
-- MCP can be disabled entirely in **Settings → MCP**.
+- Token: `%APPDATA%\ScrcpyStudio\api.json`, rotated on every launch; **Settings → MCP** can copy it.
+- MCP can be disabled entirely in Settings.
 
-### Connect from an MCP client
+### Connect an MCP client
 
 The repo ships a dependency-free stdio bridge; the app also writes a copy to
 `%APPDATA%\ScrcpyStudio\mcp\scrcpy-studio.mjs`.
@@ -180,25 +192,20 @@ The repo ships a dependency-free stdio bridge; the app also writes a copy to
 }
 ```
 
-The bridge reads `api.json` and forwards each JSON-RPC line. The app must be running; when MCP is switched off the bridge returns a clear "disabled in Settings" error.
+The bridge reads `api.json` and forwards each JSON-RPC line. The app must be running; when MCP is switched off it returns a clear "disabled in Settings" error.
 
 <details>
-<summary><strong>MCP tools</strong></summary>
+<summary><strong>All MCP tools (24)</strong></summary>
 
-**Status & devices**
-`studio_status`, `studio_list_devices`, `studio_device_info`, `studio_connect_device`, `studio_pair_device`
+**Status & devices** — `studio_status`, `studio_list_devices`, `studio_device_info`, `studio_connect_device`, `studio_pair_device`
 
-**Instances**
-`studio_list_instances`, `studio_create_instance`, `studio_update_instance`, `studio_start_instance`, `studio_stop_instance`, `studio_restart_instance`, `studio_duplicate_instance`, `studio_delete_instance`, `studio_instance_logs`
+**Instances** — `studio_list_instances`, `studio_create_instance`, `studio_update_instance`, `studio_start_instance`, `studio_stop_instance`, `studio_restart_instance`, `studio_duplicate_instance`, `studio_delete_instance`, `studio_instance_logs`
 
-**Apps, displays, cameras**
-`studio_list_apps`, `studio_launch_app`, `studio_list_displays`, `studio_list_cameras`
+**Apps, displays, cameras** — `studio_list_apps`, `studio_launch_app`, `studio_list_displays`, `studio_list_cameras`
 
-**Core**
-`studio_core_status`, `studio_download_core`, `studio_set_active_core`
+**Core** — `studio_core_status`, `studio_download_core`, `studio_set_active_core`
 
-**Shortcuts & UI**
-`studio_create_shortcut`, `studio_screenshot`, `studio_debug_ui`
+**Shortcuts & UI** — `studio_create_shortcut`, `studio_screenshot`, `studio_debug_ui`
 
 </details>
 
@@ -210,9 +217,9 @@ $h = @{ Authorization = "Bearer $($api.token)" }
 Invoke-RestMethod "http://127.0.0.1:$($api.port)/api/status" -Headers $h
 ```
 
-### Debug API & background control
+### Debug API and background control
 
-The app can capture **its own window framebuffer** and be driven without any mouse or keyboard input — handy for automation, tests and agents:
+The app can capture **its own window framebuffer** and be driven without any mouse or keyboard input:
 
 | Endpoint | Purpose |
 |---|---|
@@ -220,18 +227,51 @@ The app can capture **its own window framebuffer** and be driven without any mou
 | `POST /api/debug/tab {"tab":"settings"}` | Switch page |
 | `POST /api/debug/scroll {"target":"settings","offset":1500}` | Scroll a page/editor |
 | `POST /api/debug/editor {"mode":"new-display"}` / `{"id":"…"}` / `{"close":true}` | Open or close the editor |
-| `POST /api/debug/size {"width":1400,"height":1000}` | Resize the window for full-page captures |
-| `GET /api/debug/state` | Current tab, editor, window size |
+| `POST /api/debug/size {"width":1400,"height":1000}` | Resize for full-page captures |
+| `GET /api/debug/state` | Current tab, editor and window size |
 
 CLI equivalents that never activate the window:
 
 ```powershell
 ScrcpyStudio.exe --background --tab settings
-ScrcpyStudio.exe --background --new mirror
+ScrcpyStudio.exe --background --demo --new mirror
 ScrcpyStudio.exe --background --edit <instance-id>
 ```
 
-## Data & privacy
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph PC[Windows PC]
+        UI[Scrcpy Studio GUI]
+        API[Loopback API / MCP]
+        CORE[Core manager]
+        PROC[Process supervisor]
+    end
+    AGENT[MCP client / agent] -->|stdio bridge| API
+    API <--> UI
+    UI --> PROC
+    PROC -->|spawn| SCRCPY[scrcpy.exe]
+    SCRCPY -->|adb| PHONE[Android phone]
+    CORE -->|download + verify| GH[GitHub releases]
+    CORE --> SCRCPY
+```
+
+| File | Responsibility |
+|---|---|
+| `src/main.rs` | window, CLI flags, dark title bar, embedded icon, panic log |
+| `src/app.rs` | state, event loop, sidebar shell, instances, screenshots, demo data |
+| `src/model.rs` | instance/settings model, paths |
+| `src/options.rs` | `scrcpy --help` parser, option catalog, argv builder, warnings |
+| `src/core.rs` | core discovery, GitHub release, download/extract/SHA-256 |
+| `src/adb.rs` | devices, props, wireless pair/connect, app list |
+| `src/proc.rs` | hidden process spawn, log pipes, supervisor |
+| `src/api.rs` | loopback HTTP + MCP JSON-RPC, REST and debug routes |
+| `src/shortcut.rs` | `.lnk` creation via WScript.Shell |
+| `src/ui/*` | egui pages: devices, instances, apps, core, settings, editor, logs |
+| `mcp/scrcpy-studio.mjs` | stdio MCP bridge (Node, no dependencies) |
+
+## Data and privacy
 
 | Path | Contents |
 |---|---|
@@ -242,39 +282,36 @@ ScrcpyStudio.exe --background --edit <instance-id>
 | `%APPDATA%\ScrcpyStudio\shots\*.png` | self-captured screenshots |
 | `%LOCALAPPDATA%\ScrcpyStudio\core\` | downloaded scrcpy cores |
 
-No telemetry, no outbound connections except the scrcpy release download from GitHub. The API listens on `127.0.0.1` only and requires the token.
+No telemetry. The only outbound connection is the scrcpy release download from GitHub. The API listens on `127.0.0.1` only and requires the token.
 
-## Architecture
+## CLI
 
-| File | Responsibility |
+| Flag | Meaning |
 |---|---|
-| `src/main.rs` | window, CLI flags, dark title bar, embedded icon |
-| `src/app.rs` | state, event loop, sidebar shell, instance lifecycle, screenshots |
-| `src/model.rs` | instance/settings data model, paths |
-| `src/options.rs` | `scrcpy --help` parser, option catalog, argv builder, warnings |
-| `src/core.rs` | core discovery, GitHub release, download/extract/SHA-256 |
-| `src/adb.rs` | devices, props, wireless pair/connect, app list |
-| `src/proc.rs` | hidden process spawn, log pipes, supervisor |
-| `src/api.rs` | loopback HTTP + MCP JSON-RPC, REST routes, debug endpoints |
-| `src/shortcut.rs` | `.lnk` creation via WScript.Shell |
-| `src/ui/*` | egui pages: devices, instances, apps, core, settings, editor, logs |
-| `mcp/scrcpy-studio.mjs` | stdio MCP bridge (Node, no dependencies) |
+| `--instance <id>` | Start one instance (used by shortcuts); forwarded to a running app |
+| `--edit <id>` | Open an instance in the editor |
+| `--new <mode>` | Open a new instance in `mirror`, `new-display`, `camera`, `app`, `record` or `otg` |
+| `--tab <name>` | Start on `devices`, `instances`, `apps`, `core` or `settings` |
+| `--background` | Show the window without activating it (automation, screenshots) |
+| `--demo` | Load simulated phones/apps/sessions; never persisted |
 
-## Limitations & roadmap
+## Limitations and roadmap
 
-- Windows x64 only (the GUI uses Win32 conventions; the MCP bridge is cross-platform).
-- One app instance at a time (an IPC channel forwards `--instance` launches to the running window).
+- Windows x64 only (the MCP bridge itself is portable).
+- One app instance at a time (IPC forwards `--instance` launches to the running window).
 - No tray icon yet; closing the app can stop all sessions or keep them running.
-- Camera mode and virtual displays depend on the phone/Android version; the UI surfaces the core's errors in the log panel.
+- Camera mode and virtual displays depend on the phone/Android version; core errors surface in the log panel.
 - MCP/HTTP are loopback-only and token-protected; do not expose the port.
+- Planned: tray mode, ARM64 build, presets, automatic app updates, CI-built releases.
 
 ## Credits
 
 - [scrcpy](https://github.com/Genymobile/scrcpy) by Genymobile — the engine; downloaded at runtime, not bundled (Apache-2.0).
 - [egui / eframe](https://github.com/emilk/egui) — immediate-mode GUI.
 - Android platform tools (`adb`) ship inside the official scrcpy release.
+- The help-text fixture in `src/fixtures` is from scrcpy (Apache-2.0).
 - UI fonts are the system Segoe UI / Consolas.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). scrcpy itself remains under its own Apache-2.0 license and is fetched separately.
+MIT — see [LICENSE](LICENSE). scrcpy remains under its own Apache-2.0 license and is fetched separately.

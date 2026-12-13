@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.1 — 2026-12-14
+
+### Fixed
+
+- Editor window could exceed the app viewport and clip the close button, mode cards and right-hand controls.
+- Mode cards now use equal-width columns and reflow (3 → 2 → 1 columns) on narrow windows instead of overlapping.
+- Devices detail column scrolls instead of cutting off device info/sessions.
+- Panic messages are written to `%APPDATA%\ScrcpyStudio\panic.log` instead of disappearing in a release build.
+
+### Added
+
+- `--demo` starts the UI with simulated phones, apps and instances (never written to `state.json`) — useful for previews and screenshots.
+- New self-captured screenshots in `docs/screenshots` and a rewritten README.
+
 ## 1.0.0 — 2026-12-14
 
 First public release.

@@ -18,6 +18,11 @@ pub fn show(st: &mut AppState, ctx: &egui::Context) {
     let mut cancel = false;
     let mut save: Option<bool> = None;
     let editor_scroll = st.debug_scroll("editor");
+    let screen = ctx.screen_rect();
+    let max_w = (screen.width() - 56.0).max(640.0);
+    let max_h = (screen.height() - 56.0).max(420.0);
+    let win_w = max_w.min(1060.0);
+    let win_h = max_h.min(700.0);
 
     // Modal backdrop: dims the app and swallows clicks behind the editor.
     let screen = ctx.screen_rect();
@@ -35,15 +40,19 @@ pub fn show(st: &mut AppState, ctx: &egui::Context) {
         .id(egui::Id::new("editor-window"))
         .collapsible(false)
         .resizable(true)
-        .default_size([1060.0, 620.0])
-        .min_width(940.0)
-        .min_height(480.0)
+        .default_size([win_w, win_h])
+        .default_pos(screen.center() - egui::vec2(win_w, win_h) * 0.5)
+        .max_width(max_w)
+        .max_height(max_h)
+        .min_width(760.0)
+        .min_height(380.0)
+        .constrain(true)
         .open(&mut keep_open)
         .show(ctx, |ui| {
             let mut esa = egui::ScrollArea::vertical()
                 .id_salt("editor-scroll")
                 .auto_shrink([false, false])
-                .max_height(ui.available_height() - 46.0);
+                .max_height((ui.available_height() - 46.0).max(120.0));
             if let Some(off) = editor_scroll {
                 esa = esa.vertical_scroll_offset(off);
             }

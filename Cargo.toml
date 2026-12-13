@@ -1,6 +1,6 @@
 [package]
 name = "scrcpy-studio"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 description = "Native Windows GUI manager for scrcpy (multi-device, multi-instance, virtual displays)"
 license = "MIT"
@@ -35,3 +35,4 @@ lto = "off"
 codegen-units = 16
 panic = "abort"
 strip = true
+

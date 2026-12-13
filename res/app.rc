@@ -4,8 +4,8 @@
 1 24 "app.manifest"
 
 1 VERSIONINFO
-FILEVERSION     1,0,0,0
-PRODUCTVERSION  1,0,0,0
+FILEVERSION     1,0,1,0
+PRODUCTVERSION  1,0,1,0
 FILEFLAGSMASK   0x3fL
 FILEFLAGS       0x0L
 FILEOS          VOS_NT_WINDOWS32
@@ -18,12 +18,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      "Scrcpy Studio"
             VALUE "FileDescription",  "Scrcpy Studio - multi-device scrcpy manager"
-            VALUE "FileVersion",      "1.0.0.0"
+            VALUE "FileVersion",      "1.0.1.0"
             VALUE "InternalName",     "ScrcpyStudio"
             VALUE "LegalCopyright",   "MIT License"
             VALUE "OriginalFilename", "ScrcpyStudio.exe"
             VALUE "ProductName",      "Scrcpy Studio"
-            VALUE "ProductVersion",   "1.0.0.0"
+            VALUE "ProductVersion",   "1.0.1.0"
         END
     END
     BLOCK "VarFileInfo"
@@ -31,3 +31,4 @@ BEGIN
         VALUE "Translation", 0x409, 1200
     END
 END
+

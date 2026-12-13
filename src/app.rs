@@ -152,6 +152,7 @@ pub struct AppState {
     pub ui_fonts_ok: bool,
     pub first_frame: bool,
     pub background_start: bool,
+    pub demo: bool,
     pub pending_shot: Option<(PathBuf, Option<Sender<crate::api::ApiResponse>>)>,
     pub pending_scroll: Option<(String, f32)>,
     pub last_window_size: [f32; 2],
@@ -164,6 +165,7 @@ impl AppState {
         initial_tab: Option<String>,
         open_editor: Option<String>,
         background: bool,
+        demo: bool,
     ) -> Self {
         let data = persist::load();
         ui_kit::setup_fonts(&cc.egui_ctx);
@@ -227,6 +229,7 @@ impl AppState {
             ui_fonts_ok: ui_kit::fonts_available(),
             first_frame: true,
             background_start: background,
+            demo,
             pending_shot: None,
             pending_scroll: None,
             last_window_size: [0.0, 0.0],
@@ -249,6 +252,9 @@ impl AppState {
             } else if let Some(id) = spec.strip_prefix("id:") {
                 st.open_edit_instance(id);
             }
+        }
+        if demo {
+            st.seed_demo();
         }
         st.ensure_adb();
         st.refresh_cores(&cc.egui_ctx);
@@ -418,6 +424,9 @@ impl AppState {
     // ---------- devices ----------
 
     pub fn refresh_devices(&mut self, ctx: &egui::Context) {
+        if self.demo {
+            return;
+        }
         if self.adb_polling {
             return;
         }
@@ -442,6 +451,9 @@ impl AppState {
     }
 
     pub fn request_device_info(&mut self, serial: &str, ctx: &egui::Context) {
+        if self.demo {
+            return;
+        }
         let Some(adb) = self.adb.clone() else { return };
         if self.info_pending.contains(serial) {
             return;
@@ -462,6 +474,9 @@ impl AppState {
     }
 
     pub fn load_apps(&mut self, serial: &str, force: bool, ctx: &egui::Context) {
+        if self.demo {
+            return;
+        }
         if serial.is_empty() {
             return;
         }
@@ -560,6 +575,13 @@ impl AppState {
     }
 
     pub fn launch_instance(&mut self, id: &str, ctx: &egui::Context) {
+        if self.demo {
+            self.toast(
+                t(self.lang(), "Chế độ demo: không chạy phiên thật.", "Demo mode: real sessions are disabled."),
+                ToastKind::Info,
+            );
+            return;
+        }
         if self.running.contains_key(id) {
             self.toast_err(t(self.lang(), "Phiên này đang chạy.", "This instance is already running."));
             return;
@@ -758,9 +780,117 @@ impl AppState {
     }
 
     pub fn save_now(&mut self) {
+        if self.demo {
+            self.dirty = false;
+            return;
+        }
         let _ = persist::save(&self.data);
         self.dirty = false;
         self.last_save = Instant::now();
+    }
+
+    /// Populate simulated phones/apps/sessions so the UI can be explored or screenshotted
+    /// without a physical device. Never persisted (`save_now` is a no-op in demo mode).
+    fn seed_demo(&mut self) {
+        use crate::adb::{AppInfo, Device, DeviceInfo};
+        let now = util::now_ms();
+        let pixel = "R58M123ABC";
+        let galaxy = "192.168.1.42:5555";
+        self.devices = vec![
+            Device {
+                serial: pixel.into(),
+                state: "device".into(),
+                model: "Pixel 8 Pro".into(),
+                product: "husky".into(),
+                transport: "usb:1-2".into(),
+            },
+            Device {
+                serial: galaxy.into(),
+                state: "device".into(),
+                model: "Galaxy S23".into(),
+                product: "dm3q".into(),
+                transport: "tcp".into(),
+            },
+        ];
+        self.device_sel = Some(pixel.into());
+        self.device_info.insert(
+            pixel.into(),
+            (
+                DeviceInfo {
+                    model: "Pixel 8 Pro".into(),
+                    android: "15".into(),
+                    sdk: "35".into(),
+                    size: "1344x2992".into(),
+                    density: "480".into(),
+                    battery: "86%".into(),
+                },
+                now,
+            ),
+        );
+        self.device_info.insert(
+            galaxy.into(),
+            (
+                DeviceInfo {
+                    model: "Galaxy S23".into(),
+                    android: "14".into(),
+                    sdk: "34".into(),
+                    size: "1080x2340".into(),
+                    density: "450".into(),
+                    battery: "71%".into(),
+                },
+                now,
+            ),
+        );
+        let app = |package: &str, label: &str| AppInfo { package: package.into(), label: label.into() };
+        let pixel_apps = vec![
+            app("com.android.chrome", "Chrome"),
+            app("com.google.android.youtube", "YouTube"),
+            app("com.google.android.apps.maps", "Maps"),
+            app("com.spotify.music", "Spotify"),
+            app("org.telegram.messenger", "Telegram"),
+            app("com.google.android.apps.photos", "Photos"),
+            app("com.google.android.gm", "Gmail"),
+            app("com.discord", "Discord"),
+            app("org.mozilla.firefox", "Firefox"),
+            app("com.android.settings", "Settings"),
+        ];
+        let galaxy_apps = vec![
+            app("com.sec.android.app.sbrowser", "Samsung Internet"),
+            app("com.google.android.youtube", "YouTube"),
+            app("com.spotify.music", "Spotify"),
+            app("com.whatsapp", "WhatsApp"),
+            app("com.android.settings", "Settings"),
+        ];
+        self.apps.insert(
+            pixel.into(),
+            AppsCache { apps: pixel_apps, fetched: now, loading: false, error: None },
+        );
+        self.apps.insert(
+            galaxy.into(),
+            AppsCache { apps: galaxy_apps, fetched: now, loading: false, error: None },
+        );
+        self.data
+            .recent_apps
+            .insert(pixel.into(), vec!["com.android.chrome".into(), "com.spotify.music".into()]);
+
+        let mut mirror = InstanceCfg::new("Điện thoại chính", pixel, Mode::Mirror);
+        mirror.set_opt("video-bit-rate", "8M");
+        mirror.set_opt("max-fps", "60");
+        mirror.set_flag("stay-awake", true);
+        mirror.set_flag("turn-screen-off", true);
+
+        let mut vd = InstanceCfg::new("Màn hình ảo · Chrome", pixel, Mode::NewDisplay);
+        vd.app_pkg = "com.android.chrome".into();
+        vd.set_opt("new-display", "1600x900/240");
+        vd.set_opt("max-fps", "60");
+
+        let mut rec = InstanceCfg::new("Ghi hình · Galaxy", galaxy, Mode::RecordOnly);
+        rec.record = true;
+        rec.set_opt("video-bit-rate", "8M");
+
+        self.data.instances = vec![mirror, vd, rec];
+        self.exits.clear();
+        self.running.clear();
     }
 
     /// Ask egui/eframe for a screenshot of our own window. Saved on the next frame.
@@ -1106,6 +1236,10 @@ impl AppState {
     }
 
     fn autosave(&mut self) {
+        if self.demo {
+            self.dirty = false;
+            return;
+        }
         if self.dirty && self.last_save.elapsed() > Duration::from_millis(1200) {
             let _ = persist::save(&self.data);
             self.dirty = false;
@@ -1114,6 +1248,9 @@ impl AppState {
     }
 
     fn maybe_poll(&mut self, ctx: &egui::Context) {
+        if self.demo {
+            return;
+        }
         let due = self.last_poll.map(|t| t.elapsed() > Duration::from_millis(2000)).unwrap_or(true);
         if due && self.adb.is_some() {
             self.last_poll = Some(Instant::now());
@@ -1342,6 +1479,10 @@ impl AppState {
                 // Footer status, pinned to the bottom.
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
                     ui.add_space(2.0);
+                    if self.demo {
+                        ui.label(egui::RichText::new("demo data").size(10.0).color(p.warn));
+                        ui.add_space(4.0);
+                    }
                     ui.label(egui::RichText::new(format!("v{}", model::APP_VERSION)).size(10.5).color(p.muted));
                     ui.add_space(6.0);
                     if update_available {
@@ -1465,7 +1606,9 @@ impl AppState {
         if let Some(api) = &self.api {
             crate::api::clear_file(api.port);
         }
-        let _ = persist::save(&self.data);
+        if !self.demo {
+            let _ = persist::save(&self.data);
+        }
         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
     }
 
